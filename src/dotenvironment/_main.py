@@ -97,7 +97,7 @@ class DotEnvironment():
     O métodos/funciones de librerías estándar o externas que usan el valor entrante
     como string:
     >>> DATE = env.variable('DATE', date.fromisoformat) # Valor obligatorio
-    >>> DATE = env.variable('DATE', date.fromisoformat, date.today()) # Valor predeterminado
+    >>> DATE = env.variable('DATE', date.fromisoformat, date.today) # Valor predeterminado
 
     ****
     ### Debug
@@ -119,7 +119,7 @@ class DotEnvironment():
 
     El acceso es de solo lectura. La instancia no permite modificar valores.
 
-    O incluso comprobar si una variable fue cargada:
+    O incluso comprobar si una variable fue cargada por medio de su nombre:
     >>> 'DB_PORT' in env
     >>> 'ONNYMM_DB_PORT' in env
     """
@@ -223,7 +223,7 @@ class DotEnvironment():
         O métodos/funciones de librerías estándar o externas que usan el valor entrante
         como string:
         >>> DATE = env.variable('DATE', date.fromisoformat) # Valor obligatorio
-        >>> DATE = env.variable('DATE', date.fromisoformat, date.today()) # Valor predeterminado
+        >>> DATE = env.variable('DATE', date.fromisoformat, date.today) # Valor predeterminado
         """
 
         # Carga de la variable

@@ -66,7 +66,6 @@ MY_VALUE = env.variable('MY_VALUE', CustomObject, my_complex_computing_here)
 
 Finalmente, si no se requiere castear a un tipo de dato puede omitirse este argumento y el valor se cargará como `str`:
 ```py
-# Ambos ejemplos funcionan igual
 DB_PORT = env.variable('DB_PORT') # <class 'str'>
 ```
 ----
@@ -97,7 +96,7 @@ O métodos/funciones de librerías estándar o externas que usan el valor entran
 como string:
 ```py
 DATE = env.variable('DATE', date.fromisoformat) # Valor obligatorio
-DATE = env.variable('DATE', date.fromisoformat, date.today()) # Valor predeterminado
+DATE = env.variable('DATE', date.fromisoformat, date.today) # Valor predeterminado
 ```
 
 ----
@@ -125,8 +124,8 @@ print(env['ONNYMM_DB_PORT']) # O con el prefijo
 
 El acceso es de solo lectura. La instancia no permite modificar valores.
 
-O incluso comprobar si una variable fue cargada:
+O incluso comprobar si una variable fue cargada por medio de su nombre:
 ```py
-'DB_PORT' in env
-'ONNYMM_DB_PORT' in env
+'DB_PORT' in env # bool
+'ONNYMM_DB_PORT' in env # bool
 ```
