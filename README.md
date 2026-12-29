@@ -1,7 +1,9 @@
 ## Environment variables
 
 Use `DotEnvironment` to read environment variables, convert them to Python
-types, and provide defaults in one place. The package loads `.env` on import.
+types, and provide defaults in one place. Importing the package leaves the
+environment unchanged. Each `DotEnvironment` instance loads `.env` after
+validating its prefix.
 
 ### Installation
 

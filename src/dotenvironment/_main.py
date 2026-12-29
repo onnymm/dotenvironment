@@ -11,15 +11,14 @@ from ._types import (
 )
 from ._variable_config import _VariableConfig
 
-# Load environment variables from .env
-dotenv.load_dotenv()
 
 class DotEnvironment():
     """
     ## Environment variables
 
     Use `DotEnvironment` to read environment variables, convert them to Python
-    types, and provide defaults in one place. The package loads `.env` on import.
+    types, and provide defaults in one place. Importing the package leaves the
+    environment unchanged. Each instance loads `.env` after validating its prefix.
 
     ### Usage
 
@@ -123,6 +122,9 @@ class DotEnvironment():
         # Initialize the instance
         self._prefix = prefix
         self._stored_variables = {}
+
+        # Load environment variables once per instance.
+        dotenv.load_dotenv()
 
     def variable(
         self,
