@@ -3,27 +3,23 @@ from typing import (
     TypeVar,
 )
 
-# Genérico
+# Generic type
 _T = TypeVar('_T')
 
-# Representación de función para castear
+# Type alias for a conversion function
 CastFunction = Callable[[str], _T]
 """
-### Función de casteo
-Este tipo de dato ayuda a tipar una función para proporcionar al método
-`variable` de una instancia de `DotEnvironment`. Este tipo de función siempre
-recibe una cadena de texto como valor entrante:
+### Casting function
+Use this alias to annotate a function passed to `DotEnvironment.variable`.
+The function takes a string and returns a value of the specified type.
 
-Uso:
->>> # Valores válidos como True
 >>> truthy_values = {'1', 'true', 'True', 'TRUE'}
->>> 
->>> # Función lambda tipada
 >>> fn: CastFunction[bool] = lambda v: v in truthy_values
->>>
->>> # Esto es lo mismo
+
+The equivalent named function is:
+
 >>> def fn(v: str) -> bool:
->>>     return  v in truthy_values
->>>
+...     return v in truthy_values
+
 >>> DEBUG_MODE = env.variable('DEBUG', fn, False)
 """

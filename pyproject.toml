@@ -7,7 +7,8 @@ name = "dotenvironment"
 version = "1.1.2"
 authors = [
     {name = "Pável Hernández Reza", email = "phr2807@gmail.com" }]
-description = "Pequeña librería diseñada para facilitar la obtención y organización de variables de entorno, casteos y valores predeterminados centralizando todo el flujo de trabajo en un solo lugar."
+description = "Read environment variables, convert values to Python types, and manage defaults in one place."
+requires-python = ">=3.10"
 readme = "README.md"
 license = "MIT"
 dependencies = [

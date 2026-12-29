@@ -11,115 +11,88 @@ from ._types import (
 )
 from ._variable_config import _VariableConfig
 
-# Carga de entorno
+# Load environment variables from .env
 dotenv.load_dotenv()
 
 class DotEnvironment():
     """
-    ## Variables de entorno
-    Esta clase permite declarar el uso de variables de entorno, conversión al tipo
-    de dato requerido y sus valores predeterminados de una forma rápida y
-    centralizada.
+    ## Environment variables
 
-    Uso:
-    >>> dotenvironment import DotEnvironment
-    >>> # Inicialización de una instancia
+    Use `DotEnvironment` to read environment variables, convert them to Python
+    types, and provide defaults in one place. The package loads `.env` on import.
+
+    ### Usage
+
+    >>> from dotenvironment import DotEnvironment
     >>> env = DotEnvironment()
-    >>> # Carga DB_PORT desde el .env
     >>> DB_PORT = env.variable('DB_PORT', int)
 
-    En este ejemplo se declara el uso de una variable de entorno declarada en el
-    archivo `.env` como `DB_PORT`.
+    ### Prefixes
 
-    ****
-    ### Prefijos
-    Puede usarse un prefijo para evitar colisiones en proyectos grandes.
-    >>> # Altamente recomendado
+    Use a prefix to avoid name collisions in larger projects. Both the prefix
+    and the variable name must be uppercase.
+
     >>> env = DotEnvironment('ONNYMM_')
+    >>> DB_PORT = env.variable('DB_PORT', int)  # Reads ONNYMM_DB_PORT
 
-    Y luego buscar una variable de entorno declarada, por ejemplo, como
-    `ONNYMM_DB_PORT` de esta forma:
-    >>> # Carga ONNYMM_DB_PORT desde el .env
-    >>> DB_PORT = env.variable('DB_PORT', int)
+    ### Default values
 
-    ****
-    ### Valores predeterminados
-    En caso de usar un valor predeterminado en ausencia de un valor declarado en
-    las variables de entorno, se puede usar un tercer argumento posicional:
+    Pass a default as the third positional argument to use it when the variable
+    is missing.
+
     >>> DB_PORT = env.variable('DB_PORT', int, 5432)
 
-    En caso de no encontrarse un valor, se usa el valor predeterminado
-    proporcionado, que en este caso es `5432`.
+    Omit the default or pass `...` to require the variable. Both calls raise
+    `EnvironmentVariableNotDefined` if the variable is missing.
 
-    Si no se requiere usar un valor predeterminado puede dejarse el tercer argumento
-    sin declararse o especificarse explícitamente. El uso de `...` indica que la
-    variable es requerida y no tiene valor predeterminado:
-    >>> # Ambos ejemplos funcionan igual
     >>> DB_PORT = env.variable('DB_PORT', int)
     >>> DB_PORT = env.variable('DB_PORT', int, ...)
 
-    También puede proporcionarse una función como valor predeterminado. Si el valor
-    predeterminado es callable, éste será ejecutado únicamente cuando la variable
-    de entorno no esté definida:
+    A callable default runs only when the variable is missing. This lets you
+    defer expensive computations. Defaults are used directly without casting.
+
     >>> from datetime import date
-    >>> DEFAULT_DATE = env.variable('DATE', datetime.fromisoformat, date.today)
+    >>> DATE = env.variable('DATE', date.fromisoformat, date.today)
 
-    Esto puede ser útil en casos donde obtener un valor predeterminado requiere
-    cómputo complejo o lento innecesario de ejecutar si en realidad sí fue provisto
-    un valor predeterminado:
-    >>> def my_complex_computing_here() -> CustomObject:
-    >>>     # some complex computing algorythms
-    >>> MY_VALUE = env.variable('MY_VALUE', CustomObject, my_complex_computing_here)
+    ### Casting
 
-    Finalmente, si no se requiere castear a un tipo de dato puede omitirse este
-    argumento y el valor se cargará como `str`:
-    >>> DB_PORT = env.variable('DB_PORT') # <class 'str'>
+    Environment values arrive as strings. Omit the second argument to keep
+    the string or pass a type to convert it.
 
-    ****
-    ### Casteos
-    Al cargar una variable se declara el tipo de dato de ésta. Es importante
-    definirlo correctamente:
-    >>> DB_PORT = env.variable('DB_PORT', int) # 5432
-    >>> DB_PORT = env.variable('DB_PORT', str) # "5432"
+    >>> DB_PORT = env.variable('DB_PORT')       # '5432'
+    >>> DB_PORT = env.variable('DB_PORT', str)  # '5432'
+    >>> DB_PORT = env.variable('DB_PORT', int)  # 5432
 
-    También se pueden usar funciones para castear el valor. El valor leído desde
-    las variables de entorno siempre se recibe como `str`:
-    >>> # Valores válidos como True
+    You can also pass a function that accepts a string.
+
     >>> truthy_values = {'1', 'true', 'True', 'TRUE'}
     >>> DEBUG_MODE = env.variable('DEBUG', lambda v: v in truthy_values)
 
-    Se puede tipar una función sin perder información:
-    >>> from dotenvironment import CastFunction
-    >>> # Función declarada fuera de la obtención de la variable de entorno
+    Use `CastFunction` to annotate a reusable conversion function.
+
+    >>> from dotenvironment.types import CastFunction
     >>> cast_fn: CastFunction[bool] = lambda v: v in truthy_values
     >>> DEBUG_MODE = env.variable('DEBUG', cast_fn)
 
-    O métodos/funciones de librerías estándar o externas que usan el valor entrante
-    como string:
-    >>> DATE = env.variable('DATE', date.fromisoformat) # Valor obligatorio
-    >>> DATE = env.variable('DATE', date.fromisoformat, date.today) # Valor predeterminado
+    ### Debugging
 
-    ****
-    ### Debug
-    Para saber qué variables han sido cargadas puede imprimirse la instancia. Las
-    variables que no hayan sido encontradas y que tomaron valores predeterminados
-    se mostrarán con una leyenda de `(default)`:
+    Print the instance to inspect loaded variables. The `(default)` marker
+    indicates that a variable was missing and its default was used.
+
     >>> env = DotEnvironment('ONNYMM_')
-    >>> ONNYMM_DB_USER = env.variable('DB_USER', str)
-    >>> ONNYMM_DB_PORT = env.variable('DB_PORT', int, 5432)
+    >>> DB_USER = env.variable('DB_USER', str)
+    >>> DB_PORT = env.variable('DB_PORT', int, 5432)
     >>> print(env)
-    >>> # DotEnvironment([
-    >>> #    <ONNYMM_DB_USER[<class 'str'>]= 'root'>,
-    >>> #    <ONNYMM_DB_PORT[<class 'int'>]= 5432 (default)>
-    >>> # ])
+    >>> # DotEnvironment([<ONNYMM_DB_USER[<class 'str'>]= 'root'>, <ONNYMM_DB_PORT[<class 'int'>]= 5432 (default)>])
 
-    Puedes acceder a ellas por medio de la instancia:
-    >>> print(env['DB_PORT']) # Puede accederse a la variable sin especificar el prefijo
-    >>> print(env['ONNYMM_DB_PORT']) # O con el prefijo
+    Access loaded values by name with or without the prefix. Access is
+    read-only. Looking up an unloaded key raises `KeyError`.
 
-    El acceso es de solo lectura. La instancia no permite modificar valores.
+    >>> print(env['DB_PORT'])
+    >>> print(env['ONNYMM_DB_PORT'])
 
-    O incluso comprobar si una variable fue cargada por medio de su nombre:
+    Use `in` to check whether a variable has been loaded.
+
     >>> 'DB_PORT' in env
     >>> 'ONNYMM_DB_PORT' in env
     """
@@ -130,10 +103,10 @@ class DotEnvironment():
         prefix: str = '',
     ) -> None:
 
-        # Validación de prefijo
+        # Validate the prefix
         self._validate_prefix(prefix)
 
-        # Se inicializan valores
+        # Initialize the instance
         self._prefix = prefix
         self._stored_variables = {}
 
@@ -144,91 +117,67 @@ class DotEnvironment():
         default: _T | Callable[[], _T] | EllipsisType = ...,
     ) -> _T:
         """
-        ## Nueva variable desde el entorno
-        Este método de instancia declara el uso de una variable de entorno junto con un
-        tipo de dato con el que se realizará el casteo del valor y opcionalmente un
-        valor predeterminado en caso no haberse proporcionado un valor para la variable
-        en el entorno.
+        ## Load an environment variable
 
-        Uso:
-        >>> # Carga DB_PORT desde el .env
+        Read the prefixed name, cast its value, and store the result.
+
+        ### Usage
+
+        >>> from dotenvironment import DotEnvironment
+        >>> env = DotEnvironment()
         >>> DB_PORT = env.variable('DB_PORT', int)
 
-        En este ejemplo se declara el uso de una variable de entorno declarada en el
-        archivo `.env` como `DB_PORT`.
+        ### Prefixes
 
-        ****
-        ### Prefijos
-        Puede usarse un prefijo para evitar colisiones en proyectos grandes.
-        >>> # Altamente recomendado
+        Use a prefix to avoid name collisions in larger projects. Both the prefix
+        and the variable name must be uppercase.
+
         >>> env = DotEnvironment('ONNYMM_')
+        >>> DB_PORT = env.variable('DB_PORT', int)  # Reads ONNYMM_DB_PORT
 
-        Y luego buscar una variable de entorno declarada, por ejemplo, como
-        `ONNYMM_DB_PORT` de esta forma:
-        >>> # Carga ONNYMM_DB_PORT desde el .env
-        >>> DB_PORT = env.variable('DB_PORT', int)
+        ### Default values
 
-        ****
-        ### Valores predeterminados
-        En caso de usar un valor predeterminado en ausencia de un valor declarado en
-        las variables de entorno, se puede usar un tercer argumento posicional:
+        Pass a default as the third positional argument to use it when the variable
+        is missing.
+
         >>> DB_PORT = env.variable('DB_PORT', int, 5432)
 
-        En caso de no encontrarse un valor, se usa el valor predeterminado
-        proporcionado, que en este caso es `5432`.
+        Omit the default or pass `...` to require the variable. Both calls raise
+        `EnvironmentVariableNotDefined` if the variable is missing.
 
-        Si no se requiere usar un valor predeterminado puede dejarse el tercer argumento
-        sin declararse o especificarse explícitamente. El uso de `...` indica que la
-        variable es requerida y no tiene valor predeterminado:
-        >>> # Ambos ejemplos funcionan igual
         >>> DB_PORT = env.variable('DB_PORT', int)
         >>> DB_PORT = env.variable('DB_PORT', int, ...)
 
-        También puede proporcionarse una función como valor predeterminado. Si el valor
-        predeterminado es callable, éste será ejecutado únicamente cuando la variable
-        de entorno no esté definida:
+        A callable default runs only when the variable is missing. This lets you
+        defer expensive computations. Defaults are used directly without casting.
+
         >>> from datetime import date
-        >>> DEFAULT_DATE = env.variable('DATE', datetime.fromisoformat, date.today)
+        >>> DATE = env.variable('DATE', date.fromisoformat, date.today)
 
-        Esto puede ser útil en casos donde obtener un valor predeterminado requiere
-        cómputo complejo o lento innecesario de ejecutar si en realidad sí fue provisto
-        un valor predeterminado:
-        >>> def my_complex_computing_here() -> CustomObject:
-        >>>     # some complex computing algorythms
-        >>> MY_VALUE = env.variable('MY_VALUE', CustomObject, my_complex_computing_here)
+        ### Casting
 
-        Finalmente, si no se requiere castear a un tipo de dato puede omitirse este
-        argumento y el valor se cargará como `str`:
-        >>> DB_PORT = env.variable('DB_PORT') # <class 'str'>
+        Environment values arrive as strings. Omit the second argument to keep
+        the string or pass a type to convert it.
 
-        ****
-        ### Casteos
-        Al cargar una variable se declara el tipo de dato de ésta. Es importante
-        definirlo correctamente:
-        >>> DB_PORT = env.variable('DB_PORT', int) # 5432
-        >>> DB_PORT = env.variable('DB_PORT', str) # "5432"
+        >>> DB_PORT = env.variable('DB_PORT')       # '5432'
+        >>> DB_PORT = env.variable('DB_PORT', str)  # '5432'
+        >>> DB_PORT = env.variable('DB_PORT', int)  # 5432
 
-        También se pueden usar funciones para castear el valor. El valor leído desde
-        las variables de entorno siempre se recibe como `str`:
-        >>> # Valores válidos como True
+        You can also pass a function that accepts a string.
+
         >>> truthy_values = {'1', 'true', 'True', 'TRUE'}
         >>> DEBUG_MODE = env.variable('DEBUG', lambda v: v in truthy_values)
 
-        Se puede tipar una función sin perder información:
-        >>> from dotenvironment import CastFunction
-        >>> # Función declarada fuera de la obtención de la variable de entorno
+        Use `CastFunction` to annotate a reusable conversion function.
+
+        >>> from dotenvironment.types import CastFunction
         >>> cast_fn: CastFunction[bool] = lambda v: v in truthy_values
         >>> DEBUG_MODE = env.variable('DEBUG', cast_fn)
-
-        O métodos/funciones de librerías estándar o externas que usan el valor entrante
-        como string:
-        >>> DATE = env.variable('DATE', date.fromisoformat) # Valor obligatorio
-        >>> DATE = env.variable('DATE', date.fromisoformat, date.today) # Valor predeterminado
         """
 
-        # Carga de la variable
+        # Load the variable
         variable = _VariableConfig(self._prefix, name, cast, default)
-        # Datos de la variable
+        # Store it under its full name
         self._stored_variables[f'{self._prefix}{name}'] = variable
 
         return variable.value
@@ -238,18 +187,18 @@ class DotEnvironment():
         prefix: str,
     ) -> None:
 
-        # Si el prefijo provisto no está en mayúsculas
+        # Check that the prefix is uppercase
         if prefix != prefix.upper():
-            # Se detiene la inicialización y se muestra el error
-            raise PrefixMustBeUpperCaseError('El prefijo de nombre de variables de entorno debe ir en MAYÚSCULAS')
+            # Reject invalid prefixes
+            raise PrefixMustBeUpperCaseError('The environment variable prefix must be uppercase.')
 
     def __repr__(
         self,
     ) -> str:
 
-        # Obtención de las variables obtenidas desde el env
+        # Collect the loaded variables
         stored_values = self._stored_variables.values()
-        # Creación de un resumen
+        # Build the summary
         summary = [var for var in stored_values]
 
         return f'DotEnvironment({summary})'
@@ -259,30 +208,30 @@ class DotEnvironment():
         key: str,
     ) -> Any:
 
-        # Si la llave proporcionada se encuentra en las variables obtenidas...
+        # Check the exact key first
         if key in self._stored_variables:
-            # Se retorna el valor de ésta
+            # Return the stored value
             return self._stored_variables[key].value
 
-        # Construcción de la llave usando el prefijo
+        # Apply the prefix
         prefixed = f'{self._prefix}{key}'
-        # Si la llave con prefijo se encuentra en las variables obtenidas...
+        # Check the prefixed key
         if prefixed in self._stored_variables:
-            # Se retorna el valor de ésta
+            # Return the stored value
             return self._stored_variables[prefixed].value
 
-        # De no encontrarse se lanza un error
-        return KeyError(f'La variable {key!r} no está definida en este entorno.')
+        # Report an unknown key
+        raise KeyError(f'Variable {key!r} is not defined in this environment.')
 
     def __contains__(
         self,
         key: str,
     ) -> bool:
 
-        # La llave proporcionada existe
+        # Check the exact key
         key_exists = key in self._stored_variables
-        # La llave con prefijo existe
+        # Check the prefixed key
         prefixed_exists = f'{self._prefix}{key}' in self._stored_variables
 
-        # Retorno de la evaluación
+        # Accept either form
         return key_exists or prefixed_exists

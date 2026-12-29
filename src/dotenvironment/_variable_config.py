@@ -19,22 +19,22 @@ class _VariableConfig(Generic[_T]):
         self,
         prefix: str,
         name: str,
-        cast: _T | CastFunction[_T],
+        cast: type[_T] | CastFunction[_T],
         default: _T | Callable[[], _T] | EllipsisType = ...
     ) -> None:
 
-        # Se valida el nombre
+        # Validate the variable name
         self._validate_name(name)
 
-        # Se guardan los parámetros
+        # Store the arguments
         self._name = name
         self._cast = cast
         self._default = default
         self._prefix = prefix
 
-        # Nombre de la variable de entorno
+        # Build the full environment variable name
         self._variable_name = f'{self._prefix}{self._name}'
-        # Se carga la variable
+        # Load the variable
         self._load()
 
     def _validate_name(
@@ -42,50 +42,50 @@ class _VariableConfig(Generic[_T]):
         name: str,
     ) -> None:
 
-        # Si el nombre provisto no está en mayúsculas
+        # Check that the name is uppercase
         if name != name.upper():
-            # Se detiene la inicialización y se muestra el error
-            raise VariableNameMustBeUpperCaseError('El nombre de variables de entorno debe ir en MAYÚSCULAS')
+            # Reject invalid names
+            raise VariableNameMustBeUpperCaseError('The environment variable name must be uppercase.')
 
     def _load(
         self,
     ) -> None:
 
-        # Obtención de la variable de entorno
+        # Read the environment variable
         environment_value = os.environ.get(self._variable_name)
-        # Si no existe ningún valor especificado en las variables de entorno...
+        # Only a missing variable triggers the default
         if environment_value is None:
-            # Obtención de valor predeterminado
+            # Resolve the default value
             value = self._get_default_var()
-        # Si un valor se encontró...
+        # Use the value from the environment
         else:
             self._default_used = False
-            # Se castea el valor al tipo de dato especificado
+            # Apply the requested conversion
             value = self._cast_value(environment_value)
 
-        # Se guarda el valor resuelto
+        # Store the resolved value
         self.value = value
 
     def _get_default_var(
         self,
     ) -> _T:
 
-        # Si el valor por defecto es un ellipsis
+        # An ellipsis marks a required variable
         if isinstance(self._default, EllipsisType):
-            # Se indica que la variable falta
-            raise EnvironmentVariableNotDefined(f'Variable {self._variable_name!r} no definida.')
-        # Si el valor por defecto es definido...
+            # Report the missing variable
+            raise EnvironmentVariableNotDefined(f'Variable {self._variable_name!r} is not defined.')
+        # Resolve the supplied default
         else:
-            # Si el valor proporcionado es un callable...
+            # Check for a default factory
             if callable(self._default):
-                # Se ejecuta éste
+                # Call the factory only when needed
                 value: _T = self._default()
-            # Si el valor proporcionado no es un callable...
+            # Handle a literal default
             else:
-                # Se usa éste
+                # Use the default directly
                 value = self._default
 
-            # Se indica que se usó el valor predeterminado
+            # Record that the default was used
             self._default_used = True
 
             return value
@@ -95,7 +95,7 @@ class _VariableConfig(Generic[_T]):
         variable_value: str,
     ) -> _T:
 
-        # Se castea el valor
+        # Convert the string value
         value = self._cast(variable_value)
 
         return value
@@ -104,15 +104,15 @@ class _VariableConfig(Generic[_T]):
         self,
     ) -> str:
 
-        # Obtención del nombre de la variable
+        # Get the full variable name
         var_name = self._variable_name
-        # Obtención de la representación del valor de la variable
+        # Format the value
         var_value = repr(self.value)
-        # Obtención del tipo del valor de la variable
+        # Get the value type
         value_type = type(self.value)
-        # Leyenda de si el valor fue tomado desde el valor predeterminado
+        # Mark default values
         is_default = ' (default)' if self._default_used else ''
-        # Construcción de la representación
+        # Build the representation
         repr_ = f'<{var_name}[{value_type}]= {var_value}{is_default}>'
 
         return repr_
