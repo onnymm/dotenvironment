@@ -77,7 +77,7 @@ DEBUG_MODE = env.variable('DEBUG', lambda v: v in truthy_values)
 Use `CastFunction` to annotate a reusable conversion function.
 
 ```py
-from dotenvironment.types import CastFunction
+from dotenvironment import CastFunction
 
 cast_fn: CastFunction[bool] = lambda v: v in truthy_values
 DEBUG_MODE = env.variable('DEBUG', cast_fn)
