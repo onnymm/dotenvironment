@@ -63,16 +63,30 @@ class DotEnvironment():
     >>> DB_PORT = env.variable('DB_PORT', str)  # '5432'
     >>> DB_PORT = env.variable('DB_PORT', int)  # 5432
 
-    You can also pass a function that accepts a string.
+    ### Boolean values
 
-    >>> truthy_values = {'1', 'true', 'True', 'TRUE'}
-    >>> DEBUG_MODE = env.variable('DEBUG', lambda v: v in truthy_values)
+    Python's `bool('false')` returns `True` because the string is nonempty.
+    Pass `parse_bool` to interpret the text as a boolean.
 
-    Use `CastFunction` to annotate a reusable conversion function.
+    >>> from dotenvironment import parse_bool
+    >>> DEBUG_MODE = env.variable('DEBUG', parse_bool, False)
+
+    Matching ignores case and surrounding whitespace.
+
+    - `true`, `1`, `yes`, and `on` return `True`.
+    - `false`, `0`, `no`, and `off` return `False`.
+
+    Any other string, including an empty string, raises `ValueError`.
+    The default applies only when the variable is missing.
+
+    ### Custom conversions
+
+    You can pass any function that accepts a string. Use `CastFunction`
+    to annotate a reusable conversion function.
 
     >>> from dotenvironment import CastFunction
-    >>> cast_fn: CastFunction[bool] = lambda v: v in truthy_values
-    >>> DEBUG_MODE = env.variable('DEBUG', cast_fn)
+    >>> cast_fn: CastFunction[str] = lambda value: value.strip()
+    >>> DB_USER = env.variable('DB_USER', cast_fn)
 
     ### Debugging
 
@@ -163,16 +177,30 @@ class DotEnvironment():
         >>> DB_PORT = env.variable('DB_PORT', str)  # '5432'
         >>> DB_PORT = env.variable('DB_PORT', int)  # 5432
 
-        You can also pass a function that accepts a string.
+        ### Boolean values
 
-        >>> truthy_values = {'1', 'true', 'True', 'TRUE'}
-        >>> DEBUG_MODE = env.variable('DEBUG', lambda v: v in truthy_values)
+        Python's `bool('false')` returns `True` because the string is nonempty.
+        Pass `parse_bool` to interpret the text as a boolean.
 
-        Use `CastFunction` to annotate a reusable conversion function.
+        >>> from dotenvironment import parse_bool
+        >>> DEBUG_MODE = env.variable('DEBUG', parse_bool, False)
+
+        Matching ignores case and surrounding whitespace.
+
+        - `true`, `1`, `yes`, and `on` return `True`.
+        - `false`, `0`, `no`, and `off` return `False`.
+
+        Any other string, including an empty string, raises `ValueError`.
+        The default applies only when the variable is missing.
+
+        ### Custom conversions
+
+        You can pass any function that accepts a string. Use `CastFunction`
+        to annotate a reusable conversion function.
 
         >>> from dotenvironment import CastFunction
-        >>> cast_fn: CastFunction[bool] = lambda v: v in truthy_values
-        >>> DEBUG_MODE = env.variable('DEBUG', cast_fn)
+        >>> cast_fn: CastFunction[str] = lambda value: value.strip()
+        >>> DB_USER = env.variable('DB_USER', cast_fn)
         """
 
         # Load the variable
