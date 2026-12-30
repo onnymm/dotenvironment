@@ -1,4 +1,4 @@
-import os
+from collections.abc import Mapping
 from typing import (
     Callable,
     Generic,
@@ -17,6 +17,7 @@ class _VariableConfig(Generic[_T]):
 
     def __init__(
         self,
+        environment: Mapping[str, str],
         prefix: str,
         name: str,
         cast: type[_T] | CastFunction[_T],
@@ -35,7 +36,7 @@ class _VariableConfig(Generic[_T]):
         # Build the full environment variable name
         self._variable_name = f'{self._prefix}{self._name}'
         # Load the variable
-        self._load()
+        self._load(environment)
 
     def _validate_name(
         self,
@@ -49,10 +50,11 @@ class _VariableConfig(Generic[_T]):
 
     def _load(
         self,
+        environment: Mapping[str, str],
     ) -> None:
 
         # Read the environment variable
-        environment_value = os.environ.get(self._variable_name)
+        environment_value = environment.get(self._variable_name)
         # Only a missing variable triggers the default
         if environment_value is None:
             # Resolve the default value

@@ -1,4 +1,7 @@
 import dotenv
+import os
+from collections import ChainMap
+from dotenv.main import DotEnv
 from typing import (
     Any,
     Callable,
@@ -18,7 +21,13 @@ class DotEnvironment():
 
     Use `DotEnvironment` to read environment variables, convert them to Python
     types, and provide defaults in one place. Importing the package leaves the
-    environment unchanged. Each instance loads `.env` after validating its prefix.
+    environment unchanged. Each instance reads its file after validating its prefix.
+
+    By default, system variables take precedence over `.env`. Pass `env_file`
+    to give a specific file priority without changing the process environment.
+
+    >>> dev = DotEnvironment('APP_', env_file='.env.dev')
+    >>> test = DotEnvironment('APP_', env_file='.env.test')
 
     ### Usage
 
@@ -114,6 +123,7 @@ class DotEnvironment():
     def __init__(
         self,
         prefix: str = '',
+        env_file: str | os.PathLike[str] | None = None,
     ) -> None:
 
         # Validate the prefix
@@ -123,8 +133,24 @@ class DotEnvironment():
         self._prefix = prefix
         self._stored_variables = {}
 
-        # Load environment variables once per instance.
-        dotenv.load_dotenv()
+        self._environment = self._load_environment(env_file)
+
+    def _load_environment(
+        self,
+        env_file: str | os.PathLike[str] | None,
+    ) -> ChainMap[str, str]:
+        if os.getenv('PYTHON_DOTENV_DISABLED', '').casefold() in {'1', 'true', 't', 'yes', 'y'}:
+            return ChainMap(os.environ)
+
+        # Keep interpolation and lookup precedence consistent.
+        custom = env_file is not None
+        path = env_file if custom else dotenv.find_dotenv(usecwd=True)
+        values = DotEnv(path, encoding='utf-8', override=custom).dict()
+        file_values = {key: value for key, value in values.items() if value is not None}
+
+        if custom:
+            return ChainMap(file_values, os.environ)
+        return ChainMap(os.environ, file_values)
 
     def variable(
         self,
@@ -206,7 +232,7 @@ class DotEnvironment():
         """
 
         # Load the variable
-        variable = _VariableConfig(self._prefix, name, cast, default)
+        variable = _VariableConfig(self._environment, self._prefix, name, cast, default)
         # Store it under its full name
         self._stored_variables[f'{self._prefix}{name}'] = variable
 

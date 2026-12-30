@@ -22,6 +22,26 @@ env = DotEnvironment()
 DB_PORT = env.variable('DB_PORT', int)
 ```
 
+### Environment files
+
+By default, `DotEnvironment()` looks for `.env` in the working directory and
+its parents. Existing process variables take precedence over this file.
+
+Pass a string or a path object as `env_file` to select a specific file.
+
+```py
+dev = DotEnvironment('APP_', env_file='.env.dev')
+test = DotEnvironment('APP_', env_file='.env.test')
+
+dev_port = dev.variable('PORT', int)    # APP_PORT from .env.dev
+test_port = test.variable('PORT', int)  # APP_PORT from .env.test
+```
+
+An explicit file takes precedence over process variables. Missing keys
+fall back to the process environment, then to the supplied default.
+Each instance reads its file once and keeps its values private. Creating
+an instance does not populate `os.environ` or affect other instances.
+
 ### Prefixes
 
 Use a prefix to avoid name collisions in larger projects. Both the prefix

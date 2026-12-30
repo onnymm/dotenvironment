@@ -25,7 +25,7 @@ class TestParseBool(TestCase):
 
     @patch.dict(os.environ, {'APP_DEBUG': 'FaLsE'}, clear=True)
     def test_variable_cast_and_default(self) -> None:
-        with patch('dotenv.load_dotenv'):
+        with patch('dotenv.find_dotenv', return_value=''):
             env = DotEnvironment('APP_')
         self.assertIs(env.variable('DEBUG', parse_bool, True), False)
         self.assertIs(env['DEBUG'], False)
@@ -33,7 +33,7 @@ class TestParseBool(TestCase):
 
     @patch.dict(os.environ, {'DEBUG': 'unknown'})
     def test_invalid_value_does_not_use_default(self) -> None:
-        with patch('dotenv.load_dotenv'):
+        with patch('dotenv.find_dotenv', return_value=''):
             env = DotEnvironment()
         with self.assertRaises(ValueError):
             env.variable('DEBUG', parse_bool, False)
